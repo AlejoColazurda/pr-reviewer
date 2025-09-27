@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: pr-pre-review-api
+    env: docker
+    plan: free
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: "*"
