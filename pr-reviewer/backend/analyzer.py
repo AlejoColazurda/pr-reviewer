@@ -48,6 +48,22 @@ def is_package_json(path: str) -> bool:
 def is_composer_json(path: str) -> bool:
     return path.endswith("composer.json")
 
+def is_dockerfile(path: str) -> bool:
+    return path.endswith("Dockerfile") or "Dockerfile" in path
+
+def is_config_file(path: str) -> bool:
+    lower = path.lower()
+    config_patterns = ['.env', '.yaml', '.yml', '.json', '.toml', '.ini', '.conf']
+    return any(lower.endswith(p) for p in config_patterns) or 'config' in lower
+
+def is_proto_file(path: str) -> bool:
+    return path.endswith(".proto")
+
+def is_kubernetes_file(path: str) -> bool:
+    lower = path.lower()
+    return (lower.endswith('.yaml') or lower.endswith('.yml')) and \
+           ('k8s' in lower or 'kubernetes' in lower or 'deployment' in lower or 'service' in lower)
+
 # ==== extractors ====
 JS_EXPORT_FUNC = re.compile(
     r'(?:export\s+function\s+(?P<n1>[A-Za-z0-9_]+)\s*\((?P<a1>[^\)]*)\))|'
@@ -174,9 +190,60 @@ def compare_openapi(old: Dict[str,Set[str]], new: Dict[str,Set[str]], file: str)
     return changes
 
 def detect_sql_breaks(sql_new: str, file: str) -> List[ChangeItem]:
-    if SQL_DROP_RE.search(sql_new):
-        return [ChangeItem(file, "sql_destructive_change", "DROP/ALTER (posible ruptura de compatibilidad)", "high")]
-    return []
+    changes = []
+    
+    # Enhanced SQL destructive patterns
+    sql_patterns = [
+        (r'\bDROP\s+TABLE\b', "DROP TABLE detectado", "high"),
+        (r'\bDROP\s+COLUMN\b', "DROP COLUMN detectado", "high"),
+        (r'\bTRUNCATE\s+TABLE\b', "TRUNCATE detectado", "high"),
+        (r'\bALTER\s+TABLE\b.*\bDROP\b', "ALTER TABLE DROP detectado", "high"),
+        (r'\bALTER\s+TABLE\b.*\bALTER\s+COLUMN\b.*\bTYPE\b', "Cambio de tipo de columna", "high"),
+        (r'\bALTER\s+TABLE\b.*\bSET\s+NOT\s+NULL\b', "Restricción NOT NULL agregada", "medium"),
+        (r'\bDROP\s+CONSTRAINT\b', "DROP CONSTRAINT detectado", "medium"),
+        (r'\bDROP\s+INDEX\b', "DROP INDEX detectado", "low")
+    ]
+    
+    for pattern, description, severity in sql_patterns:
+        if re.search(pattern, sql_new, re.IGNORECASE):
+            changes.append(ChangeItem(file, "sql_destructive_change", description, severity))
+    
+    return changes
+
+def get_file_type(path: str) -> str:
+    """Classify file type for statistics"""
+    lower = path.lower()
+    
+    if lower.endswith(('.js', '.ts', '.jsx', '.tsx')):
+        return 'javascript'
+    elif lower.endswith(('.py', '.pyw')):
+        return 'python'
+    elif lower.endswith('.php'):
+        return 'php'
+    elif lower.endswith(('.java', '.kt')):
+        return 'jvm'
+    elif lower.endswith(('.go')):
+        return 'go'
+    elif lower.endswith(('.rs')):
+        return 'rust'
+    elif lower.endswith(('.c', '.cpp', '.h', '.hpp')):
+        return 'c_cpp'
+    elif lower.endswith(('.yaml', '.yml')):
+        return 'yaml'
+    elif lower.endswith('.json'):
+        return 'json'
+    elif lower.endswith(('.sql')):
+        return 'sql'
+    elif lower.endswith(('.graphql', '.gql')):
+        return 'graphql'
+    elif lower.endswith(('.proto')):
+        return 'protobuf'
+    elif 'dockerfile' in lower:
+        return 'docker'
+    elif lower.endswith(('.md', '.txt')):
+        return 'documentation'
+    else:
+        return 'other'
 
 def compare_deps_major_bumps(old: Dict[str,str], new: Dict[str,str], file: str, eco: str) -> List[ChangeItem]:
     changes = []
