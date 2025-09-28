@@ -21,6 +21,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/health")
+def health():
+    return {"ok": True}
+
 class AnalyzeReq(BaseModel):
     repo_url: str
     base_ref: str
