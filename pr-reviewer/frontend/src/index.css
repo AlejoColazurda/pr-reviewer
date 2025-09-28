@@ -2,5 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    @apply bg-zinc-950 text-zinc-100;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors;
+  }
+  
+  .btn-secondary {
+    @apply px-6 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors;
+  }
+  
+  .card {
+    @apply bg-zinc-900 rounded-lg p-6 border border-zinc-800;
+  }
+  
+  .input-field {
+    @apply w-full px-3 py-2 rounded bg-zinc-800 border border-zinc-700 focus:border-blue-500 focus:outline-none transition-colors;
+  }
+  
+  .badge-high {
+    @apply px-3 py-1 rounded-full text-xs font-medium bg-red-600;
+  }
+  
+  .badge-medium {
+    @apply px-3 py-1 rounded-full text-xs font-medium bg-yellow-600;
+  }
+  
+  .badge-low {
+    @apply px-3 py-1 rounded-full text-xs font-medium bg-zinc-600;
+  }
+}
+
 :root { color-scheme: dark; }
 body { @apply bg-neutral-950 text-neutral-100; }
